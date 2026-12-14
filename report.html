@@ -1,0 +1,62 @@
+<html><head><meta charset="utf-8"><title>Báo cáo: bài nộp đạt điểm private cao nhất – Kaggle Playground S6E11</title></head><body>
+<h1>Báo cáo: bài nộp đạt điểm private cao nhất – Kaggle Playground S6E11 (Predicting Credit Card Fraud)</h1>
+<h2>Tóm tắt</h2>
+<p>Bài nộp đạt điểm private cao nhất là <code>submission_pool2_stack_z14.csv</code>: một stack 250 model (243 model từ 12 bộ dữ liệu công khai trên Kaggle và 7 model tự xây), kèm luật 14 vùng không có gian lận.</p>
+<table border="1"><thead><tr><th>File</th><th>CV lồng nhau (5 fold)</th><th>Public (~20% test)</th><th>Private (~80% test)</th></tr></thead><tbody><tr><td><code>submission_pool2_stack_z14.csv</code></td><td>0.95243</td><td>0.95246</td><td><strong>0.94933</strong></td></tr></tbody></table>
+<p>Điểm chấm là ROC-AUC. CV, public và private của bài này gần nhau, nên điểm CV phản ánh đúng chất lượng thật của model.</p>
+<h2>Bối cảnh cuộc thi</h2>
+<p>Playground Series S6E11 dự đoán giao dịch gian lận, chấm bằng ROC-AUC (chỉ chấm thứ tự xếp hạng), hạn nộp 30/11/2026.</p>
+<table border="1"><thead><tr><th>Mục</th><th>Chi tiết</th></tr></thead><tbody>
+<tr><td>Tập train</td><td>699,960 dòng, 1.67% gian lận (file <code>X_train_fe_v1_0.parquet</code>, đã có sẵn feature)</td></tr>
+<tr><td>Tập test</td><td>299,984 dòng</td></tr>
+<tr><td>Public leaderboard</td><td>~20% test (~60k dòng, ~1.000 ca gian lận), chỉ để tham khảo</td></tr>
+<tr><td>Private leaderboard</td><td>~80% test, quyết định thứ hạng cuối</td></tr>
+<tr><td>Dữ liệu</td><td>Tổng hợp (synthetic) từ một bộ dữ liệu gốc, nên có “dấu vân tay” ở các chữ số của cột số</td></tr>
+</tbody></table>
+<h2>Nguồn của bài private cao nhất (<code>submission_pool2_stack_z14.csv</code>)</h2>
+<p>Bài này là một stack (blend có học trọng số) của <strong>250 model</strong>: 243 model lấy từ 12 bộ OOF công khai trên Kaggle và 7 model tự xây. Mọi nguồn dùng cùng cách chia <code>StratifiedKFold(5, shuffle=True, random_state=42)</code>, đã kiểm tra khớp 100% với fold của mình, nên dự đoán OOF của chúng ghép được với nhau mà không rò rỉ nhãn.</p>
+<p><strong>Cách blend</strong> (code: <code>oof_pool.py</code>, <code>oof_pool2.py</code>, <code>stack_pool2.py</code>, <code>zones.py</code>):</p>
+<ol>
+<li>Mỗi model đóng góp dự đoán OOF (699,960 dòng train) và dự đoán test (299,984 dòng), đổi sang thứ hạng rồi sang probit.</li>
+<li>Giữ model có OOF AUC ≥ 0.946, bỏ model gần trùng nhau (tương quan thứ hạng ≥ 0.9995): còn 250 model.</li>
+<li>Logistic regression (C = 0.03) học trọng số trên 250 cột đó; điểm được đánh giá bằng CV lồng nhau 5 fold (seed 7): <strong>0.95243</strong>.</li>
+<li>Đẩy các dòng thuộc 14 vùng không có gian lận trong train (66,749 dòng train, 0 ca; 28,548 dòng test) xuống cuối bảng xếp hạng. Luật 14 vùng lấy từ <a href="https://www.kaggle.com/code/rishabhbafnaiiitd/s6e11-beginner-to-sota-guide-lb-0-95798">notebook của rishabhbafnaiiitd</a>, đã kiểm chứng lại trên train.</li>
+</ol>
+<p><strong>Các nguồn model:</strong></p>
+<table border="1"><thead><tr><th>Nguồn (Kaggle dataset)</th><th>Tác giả</th><th>Số model dùng</th><th>Model tốt nhất (OOF AUC)</th></tr></thead><tbody>
+<tr><td><a href="https://www.kaggle.com/datasets/goodpjw2008/s6e11-oof-bank">S6E11 OOF Bank</a></td><td>goodpjw2008</td><td>56</td><td>gb_bag5 (0.95151)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/sametsssx/s6e11-own-oof-members">S6E11 Own OOF Members</a></td><td>sametsssx</td><td>57</td><td>distill_all_families_v1 (0.95105)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/busyaprime/s6e11-33-own-members">S6E11 33 Own Members</a></td><td>busyaprime</td><td>42</td><td>lgb_g2_plaininit_l4 (0.95109)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/alexchilton/s6e11-oof-predictions">S6E11 OOF Predictions</a></td><td>alexchilton</td><td>34</td><td>(0.95054)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/mathsonchain/s6e11-fraud-oof-test-17-single-models">Fraud OOF/Test 17 Single Models</a></td><td>mathsonchain</td><td>17</td><td>boost_j (0.95103)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/dimitriostsiakoulias/s6e11-fraud-stack-oof-test-predictions">Fraud Stack OOF/Test Predictions</a></td><td>dimitriostsiakoulias</td><td>15</td><td>lgbm_mste (0.94984)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/wenimohamed/s6e11-diverse-bpe-realmlp-tabm-oof-pack">Diverse BPE/RealMLP/TabM OOF Pack</a></td><td>wenimohamed</td><td>6</td><td>bpe_lgb_l4 (0.95093)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/bizziberri/s6e11-digit-te-shallow-trees-oof">Digit-TE Shallow Trees OOF</a></td><td>bizziberri</td><td>6</td><td>glmboost (0.95075)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/next2060/s6e11-next2060-oof">next2060 OOF</a></td><td>next2060</td><td>5</td><td>glmboost_pair_cnt (0.95102)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/goodpjw2008/s6e11-compact-lm-seed7">Compact LM Seed 7</a>, <a href="https://www.kaggle.com/datasets/goodpjw2008/s6e11-target-first-gpt2-seed-2026">Target-First GPT-2 Seed 2026</a></td><td>goodpjw2008</td><td>3</td><td>megalm (0.95043)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/masayakawamata/s6e11-gpt2-target-first-oof">GPT-2 Target-First OOF</a></td><td>masayakawamata</td><td>1</td><td>gpt2_target_first (0.95003)</td></tr>
+<tr><td><a href="https://www.kaggle.com/datasets/monya1/s6e11-34m-lm-oof-pack">34M LM OOF Pack</a></td><td>monya1</td><td>1</td><td>stack 34 model (0.95180)</td></tr>
+<tr><td>Model tự xây (<code>nn_models.py</code>, <code>digit_te_models.py</code>, <code>extra_models.py</code>, <code>gpt2_cv.py</code>)</td><td>nhóm mình</td><td>7</td><td>GLM boost (0.95043)</td></tr>
+</tbody></table>
+<p>Bộ <a href="https://www.kaggle.com/datasets/megayak/s6e11-target-first-lm">Target-First LM của megayak</a> cũng được tải nhưng bị loại ở bước bỏ trùng.</p>
+<p><strong>7 model tự xây</strong> (mỗi model huấn luyện 5 fold, cùng cách chia ở trên):</p>
+<table border="1"><thead><tr><th>Model</th><th>Ý tưởng</th><th>OOF AUC</th></tr></thead><tbody>
+<tr><td>GLM boost</td><td>LightGBM 4 lá, khởi tạo từ logit của GLM</td><td>0.95043</td></tr>
+<tr><td>RealMLP</td><td>MLP của pytabkit, coi phần nguyên/thập phân của cột số là cột phân loại</td><td>0.95025</td></tr>
+<tr><td>GLM (digit TE)</td><td>Hồi quy logistic trên target encoding theo từng chữ số của cột số</td><td>0.94984</td></tr>
+<tr><td>Digit GBDT</td><td>LightGBM trên feature chữ số + target encoding trong fold</td><td>0.94945</td></tr>
+<tr><td>TabM</td><td>TabM của pytabkit, target encoding cho cột &gt; 64 giá trị</td><td>0.94821</td></tr>
+<tr><td>GLM Spline</td><td>Hồi quy logistic với spline cho cột số</td><td>0.94766</td></tr>
+<tr><td>GPT-2</td><td>Mỗi cột thành một token, đưa qua các block GPT-2 pretrain</td><td>0.94456</td></tr>
+</tbody></table>
+<p>Khi đưa vào đồ án, nên trích dẫn từng dataset trên (tên, tác giả, link) và ghi rõ phần tự làm: 7 model, cách ghép OOF, stack có CV lồng nhau và kiểm chứng 14 vùng. Bài này không dùng file submission công khai nào, chỉ dùng dự đoán OOF/test của các model.</p>
+<h2>Code để tạo lại</h2>
+<p>Tất cả nằm trong <code>C:\Users\LENOVO\Downloads\claude</code>, chạy theo thứ tự:</p>
+<table border="1"><thead><tr><th>Bước</th><th>File</th><th>Việc làm</th></tr></thead><tbody>
+<tr><td>1</td><td><code>nn_models.py</code>, <code>digit_te_models.py</code>, <code>extra_models.py</code>, <code>gpt2_cv.py</code></td><td>Huấn luyện 7 model tự xây, lưu OOF/test vào <code>nn_cv/</code></td></tr>
+<tr><td>2</td><td><code>oof_pool.py</code></td><td>Gộp 6 bộ OOF công khai đầu tiên + 7 model tự xây, kiểm tra fold (<code>oof_banks/pool.npz</code>)</td></tr>
+<tr><td>3</td><td><code>oof_pool2.py</code></td><td>Thêm các bộ OOF còn lại, lọc AUC và bỏ trùng, còn 250 model (<code>oof_banks/pool2.npz</code>)</td></tr>
+<tr><td>4</td><td><code>zones.py</code></td><td>Luật 14 vùng không có gian lận</td></tr>
+<tr><td>5</td><td><code>stack_pool2.py</code></td><td>Stack logistic regression với CV lồng nhau, xuất <code>submission_pool2_stack_z14.csv</code></td></tr>
+</tbody></table>
+</body></html>

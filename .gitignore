@@ -1,0 +1,6 @@
+*.parquet
+nn_cv/
+oof_banks/
+oof_banks2/
+__pycache__/
+.kaggle/
